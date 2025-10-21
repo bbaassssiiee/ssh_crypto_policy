@@ -1,0 +1,13 @@
+---
+# This playbook should remove what converge adds
+- name: Cleanup
+  hosts: all
+  gather_facts: false
+  become: true
+  vars:
+    desired_state: absent
+    this_role: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"
+  tasks:
+    - name: Include {{ this_role }}
+      ansible.builtin.include_role:
+        name: "{{ this_role }}"

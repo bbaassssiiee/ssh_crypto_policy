@@ -1,0 +1,22 @@
+---
+# meta data for role
+# https://docs.ansible.com/ansible/latest/galaxy/dev_guide.html
+galaxy_info:
+  namespace: bbaassssiiee
+  role_name: ssh_crypto_policy
+  author: Bas Meijer
+  description: Ansible role for crypto policies
+
+  license: MIT
+  min_ansible_version: "2.16"
+
+  platforms:
+    - name: EL
+      versions:
+        - "9"
+
+  galaxy_tags:
+    - system
+    - security
+
+dependencies: []

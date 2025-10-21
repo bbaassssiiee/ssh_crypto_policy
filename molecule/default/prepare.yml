@@ -1,0 +1,27 @@
+---
+# This playbook to prepare for molecule converge
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    this_role: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"
+
+  tasks:
+
+    - name: Install packages
+      ansible.builtin.dnf:
+        name:
+          - sudo  # for become
+          - openssh-server
+          - openssh-clients
+          - python3-devel  # for pip
+          - python3-pip
+
+    - name: Install Python libraries
+      ansible.builtin.pip:
+        name: ssh-audit
+        extra_args: --user
+        state: present
+      vars:
+        ansible_python_interpreter: "/usr/bin/python3"

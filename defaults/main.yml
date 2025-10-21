@@ -1,0 +1,6 @@
+---
+# defaults file for ssh_crypto_policy
+desired_state: present
+verify_state: false
+# Diffie Hellmann moduli size
+min_dh_size: '3072'

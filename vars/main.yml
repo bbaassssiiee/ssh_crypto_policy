@@ -1,0 +1,55 @@
+---
+# main vars file
+package: crypto-policies
+service: rngd
+ssh_crypto_policy: FIPS
+# SSH is the strict module
+ssh_crypto_policy_module: 'SSH'
+
+# Allowed encryption algorithms (Ciphers)
+# Ciphers are ordered by strength.
+# Commented ciphers are recommended by ssh-audit hardening guide.
+ssh_crypto_ciphers:
+  #  - chacha20-poly1305@openssh.com
+  - aes256-gcm@openssh.com
+  - aes128-gcm@openssh.com
+  - aes256-ctr
+  - aes192-ctr
+  - aes128-ctr
+
+# Allowed message authentication code algorithms (MACs)
+# MACs are ordered by strength.
+# Commented MACs are recommended by ssh-audit hardening guide.
+ssh_crypto_hmacs:
+  - hmac-sha2-512-etm@openssh.com
+  - hmac-sha2-256-etm@openssh.com
+  #  - umac-128-etm@openssh.com
+  # - hmac-sha2-512
+  # - hmac-sha2-256
+
+# Host key algorithms are ordered by strength.
+ssh_crypto_host_key_algos:
+  - ssh-ed25519-cert-v01@openssh.com
+  - ssh-ed25519
+  - rsa-sha2-256
+  - rsa-sha2-512
+
+# Key exchange algorithms (KEXs) are ordered by strength.
+# Commented key exchange algorithms are recommended by ssh-audit hardening guide.
+ssh_crypto_kex:
+  - sntrup761x25519-sha512@openssh.com
+  - curve25519-sha256
+  - curve25519-sha256@libssh.org
+  - diffie-hellman-group16-sha512
+  # - diffie-hellman-group14-sha256  # not recommended
+  - diffie-hellman-group-exchange-sha256
+  - diffie-hellman-group18-sha512
+
+# Generate a modern ssh key pair with:
+# ssh-keygen -t ed25519 -a 100
+ssh_crypto_pubkey_types:
+  - ssh-ed25519-cert-v01@openssh.com
+  - ssh-ed25519
+  - rsa-sha2-512
+  - rsa-sha2-256
+  - ssh-rsa

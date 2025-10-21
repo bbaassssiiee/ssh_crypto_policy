@@ -1,0 +1,34 @@
+---
+# handlers file for ssh_openssh_role
+
+- name: Update crypto policies
+  ansible.builtin.command: update-crypto-policies --set {{ ssh_crypto_policy }}
+  changed_when: true
+
+- name: Apply crypto policy
+  ansible.builtin.command: /bin/sh /usr/share/crypto-policies/reload-cmds.sh
+  changed_when: true
+
+- name: Start RNG Entropy Gatherer
+  ansible.builtin.systemd:
+    name: rngd
+    state: restarted
+    enabled: true
+
+- name: Restart sshd
+  ansible.builtin.debug:
+    msg: "checking /etc/ssh/sshd_config first"
+  changed_when: true
+  notify:
+    - Check sshd configuration
+    - Restart sshd - after config check
+
+- name: Check sshd configuration
+  ansible.builtin.command: '/usr/sbin/sshd -t'
+  register: sshd_config
+  changed_when: "sshd_config.rc != 0"
+
+- name: Restart sshd - after config check
+  ansible.builtin.service:
+    name: sshd
+    state: restarted

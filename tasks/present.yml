@@ -1,0 +1,113 @@
+---
+- name: "Validate {{ ansible_os_family ~ ansible_distribution_version | int }}"
+  ansible.builtin.fail:
+    msg: This role targets RedHat 9 systems
+  when:
+    - ansible_os_family != 'RedHat'
+    - ansible_distribution_version|int != 9
+
+- name: Install packages
+  ansible.builtin.dnf:
+    name: "{{ item }}"
+    state: present
+  when: item not in ansible_facts.packages
+  loop:
+    - rng-tools
+    - crypto-policies
+    - crypto-policies-scripts
+
+- name: Inquire which crypto policy is configured
+  ansible.builtin.command: update-crypto-policies --show
+  changed_when: false
+  register: current_policy
+
+- name: Gather crypto-policy module, if any
+  ansible.builtin.set_fact:
+    current_policy_module: "{{ current_policy.stdout.split(':')[1] }}"
+  when: "':' in current_policy.stdout"
+
+- name: Disable CRYPTO_POLICY in /etc/sysconfig/sshd
+  ansible.builtin.lineinfile:
+    path: /etc/sysconfig/sshd
+    regexp: '^CRYPTO_POLICY.*'
+    state: absent
+  notify: Restart sshd
+
+- name: Remove crypto from /etc/ssh/sshd_config
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^{{ item }} .*'
+    state: absent
+  loop:
+    - Ciphers
+    - KexAlgorithms
+    - MACs
+  notify: Restart sshd
+
+- name: Install SSHD policy
+  when: ssh_crypto_policy_module == 'SSH'
+  ansible.builtin.template:
+    src: SSH.pmod
+    dest: /usr/share/crypto-policies/policies/modules/
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - Apply crypto policy
+
+- name: Mask generation of ecdsa host keys
+  when: ssh_crypto_policy_module == 'SSH'
+  ansible.builtin.systemd:
+    name: sshd-keygen@ecdsa.service
+    masked: true
+
+- name: Remove ecdsa from sshd_config
+  when: ssh_crypto_policy_module == 'SSH'
+  ansible.builtin.lineinfile:
+    dest: /etc/ssh/sshd_config
+    regexp: "HostKey /etc/ssh/ssh_host_ecdsa_key"
+    line: "HostKey /etc/ssh/ssh_host_ecdsa_key"
+    state: absent
+  notify: Restart sshd
+
+- name: Remove ecdsa host key
+  when: ssh_crypto_policy_module == 'SSH'
+  ansible.builtin.file:
+    path: "/etc/ssh/ssh_host_ecdsa_key"
+    state: absent
+
+- name: "Ensure policy is {{ ssh_crypto_policy ~ ':' ~ ssh_crypto_policy_module }}"
+  when:
+    - ssh_crypto_policy_module == 'SSH'
+    - current_policy.stdout != ssh_crypto_policy ~ ':' ~ ssh_crypto_policy_module
+  ansible.builtin.command: "update-crypto-policies --set {{ ssh_crypto_policy }}:{{ ssh_crypto_policy_module }}"
+  changed_when: true
+  notify:
+    - Apply crypto policy
+
+- name: Set SSH server policy
+  ansible.builtin.template:
+    src: opensshserver.config.j2
+    dest: /etc/crypto-policies/back-ends/opensshserver.config
+    mode: '0644'
+    owner: root
+    group: root
+  notify: Restart sshd
+
+- name: "Ensure crypto-policy is just {{ ssh_crypto_policy }}"
+  ansible.builtin.command: "update-crypto-policies --set {{ ssh_crypto_policy }}"
+  when:
+    - current_policy.stdout != ssh_crypto_policy
+    - ssh_crypto_policy_module != 'SSH'
+  changed_when: true
+  notify:
+    - Apply crypto policy
+
+- name: SSH client uses strong entropy to seed
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/profile.d/{{ item }}
+    mode: '0644'
+  loop:
+    - cc-ssh-strong-rng.sh
+    - cc-ssh-strong-rng.csh

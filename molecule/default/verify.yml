@@ -1,0 +1,32 @@
+---
+# This playbook runs the tasks in the role's tasks/verify.yml
+- name: Verify
+  hosts: all
+  gather_facts: true
+  become: true
+  vars:
+    this_role: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"
+
+  pre_tasks:
+
+    - name: Launch SSHd
+      ansible.builtin.systemd:
+        name: sshd
+        state: restarted
+
+  tasks:
+    - name: Copy policy audit file
+      ansible.builtin.copy:
+        src: ../shared/ssh.txt
+        dest: /root/
+        mode: '0600'
+
+    - name: Audit SSH hardening
+      ansible.builtin.command: |
+        /root/.local/bin/ssh-audit --no-colors localhost -P /root/ssh.txt
+      changed_when: false
+
+    - name: "Include {{ this_role }}"
+      ansible.builtin.include_role:
+        name: "{{ this_role }}"
+        tasks_from: verify

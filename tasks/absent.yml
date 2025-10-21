@@ -1,0 +1,31 @@
+---
+# Example to converge app to state absent
+
+- name: Remove SSH crypto-policy module
+  ansible.builtin.file:
+    path: /usr/share/crypto-policies/policies/modules/SSH.pmod
+    state: absent
+
+- name: Remove /etc/sysconfig/sshd override
+  ansible.builtin.file:
+    path: /etc/sysconfig/sshd
+    state: absent
+
+- name: Ensure crypto-policy is DEFAULT
+  ansible.builtin.command: update-crypto-policies --set DEFAULT
+  changed_when: true
+  notify:
+    - Apply crypto policy
+
+- name: Remove strong rng profiles
+  ansible.builtin.file:
+    path: /etc/profile.d/{{ item }}
+    state: absent
+  loop:
+    - cc-ssh-strong-rng.sh
+    - cc-ssh-strong-rng.csh
+
+- name: Remove package
+  ansible.builtin.dnf:
+    name: rng-tools
+    state: absent

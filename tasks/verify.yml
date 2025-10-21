@@ -1,0 +1,12 @@
+---
+# Verify ssh_crypto_policy
+
+- name: Gather package facts
+  ansible.builtin.package_facts:
+  no_log: true
+
+- name: Assert package is installed
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - "'crypto-policies-scripts' in ansible_facts.packages"

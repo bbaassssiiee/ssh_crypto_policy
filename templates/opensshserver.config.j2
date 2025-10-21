@@ -1,0 +1,7 @@
+{{ ansible_managed | comment }}
+{{ "Generated in role '%s'" | format(role_name) | comment }}
+Ciphers {{ ssh_crypto_ciphers | join(',') }}
+MACS={{ ssh_crypto_hmacs | join(',') }}
+KexAlgorithms={{ ssh_crypto_kex | join(',') }}
+HostKeyAlgorithms={{ ssh_crypto_host_key_algos | join(',') }}
+PubkeyAcceptedKeyTypes={{ ssh_crypto_pubkey_types | join(',') }}

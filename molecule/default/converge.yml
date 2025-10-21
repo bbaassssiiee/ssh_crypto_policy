@@ -1,0 +1,17 @@
+---
+# This playbook executes the tasks from the role
+- name: Converge
+  hosts: all
+  gather_facts: true
+  become: true
+  vars:
+    this_role: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"
+
+  pre_tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+        manager: rpm
+  tasks:
+    - name: "Include {{ this_role }}"
+      ansible.builtin.include_role:
+        name: "{{ this_role }}"
